@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#782891">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>Smart Ping · Employee</title>
+    <link rel="manifest" href="/manifest.json">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; font-family:'Inter',sans-serif; -webkit-tap-highlight-color:transparent; }
+        :root {
+            --sp-purple:#782891; --sp-purple-dark:#561c6b; --sp-purple-light:#9b4ab5;
+            --sp-orange:#E49200; --sp-orange-dark:#c47a00; --sp-red:#c0392b;
+            --sp-green:#2e7d32;
+            --sp-bg:#f2f6fb; --sp-card:#fff; --sp-text:#1e2a3a; --sp-gray:#6b7f99; --sp-border:#d9e2ee;
+        }
+        html,body { height:100%; overflow:hidden; }
+        body { background:var(--sp-bg); display:flex; align-items:center; justify-content:center; }
+        .app-shell { width:100%; max-width:480px; height:100vh; max-height:900px; background:var(--sp-card); position:relative; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 30px 60px -20px rgba(0,0,0,.3); }
+        @media(min-width:481px){ body{padding:16px;} .app-shell{height:92vh;border-radius:36px;border:1px solid rgba(120,40,145,.08);} }
+        .screen { position:absolute; inset:0; display:none; flex-direction:column; background:var(--sp-bg); overflow:hidden; }
+        .screen.active { display:flex; }
+
+        /* Auth */
+        .auth-screen { background:linear-gradient(165deg,#fff,#f7f9fd 60%,#eef3fa); align-items:center; justify-content:center; padding:32px 24px; z-index:30; overflow-y:auto; }
+        .auth-logo { height:70px; margin-bottom:6px; }
+        .auth-brand { font-size:1.5rem; font-weight:800; background:linear-gradient(135deg,var(--sp-purple-dark),var(--sp-purple-light)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+        .auth-sub { font-size:.6rem; font-weight:700; letter-spacing:2px; color:var(--sp-gray); margin-bottom:20px; }
+        .auth-card { width:100%; max-width:340px; background:rgba(255,255,255,.94); border-radius:26px; padding:24px 20px; box-shadow:0 20px 40px -16px rgba(120,40,145,.2); }
+        .auth-tabs { display:flex; gap:6px; margin-bottom:18px; background:#eef3fa; padding:4px; border-radius:50px; }
+        .auth-tab { flex:1; padding:9px; border:none; border-radius:50px; font-weight:700; font-size:.75rem; cursor:pointer; background:transparent; color:var(--sp-gray); transition:.2s; }
+        .auth-tab.active { background:#fff; color:var(--sp-purple-dark); box-shadow:0 2px 8px rgba(0,0,0,.06); }
+        .auth-form { display:none; }
+        .auth-form.active { display:block; }
+        .input-group { margin-bottom:14px; }
+        .input-group label { font-size:.65rem; font-weight:800; color:var(--sp-purple-dark); margin-bottom:5px; margin-left:5px; display:flex; gap:6px; align-items:center; text-transform:uppercase; letter-spacing:.5px; }
+        .input-group label i { color:var(--sp-orange); font-size:.75rem; }
+        .input-group input { width:100%; padding:12px 15px; border:2px solid var(--sp-border); border-radius:50px; font-size:.88rem; background:#fafdff; outline:none; font-weight:500; }
+        .input-group input:focus { border-color:var(--sp-purple); background:#fff; box-shadow:0 0 0 4px rgba(120,40,145,.1); }
+        .btn-primary { background:linear-gradient(135deg,var(--sp-purple),var(--sp-purple-dark)); color:#fff; border:none; padding:13px; border-radius:50px; font-size:.9rem; font-weight:700; width:100%; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; box-shadow:0 10px 20px -8px rgba(120,40,145,.4); }
+        .btn-primary:disabled { opacity:.7; cursor:not-allowed; }
+        .auth-error { color:#b33a3a; background:#fff0f0; padding:10px 14px; border-radius:50px; font-size:.75rem; margin-top:10px; text-align:center; display:none; border-left:4px solid #b33a3a; font-weight:600; }
+
+        /* Header */
+        .app-header { height:60px; flex-shrink:0; background:linear-gradient(135deg,#fff,#f6f9fe); border-bottom:1px solid var(--sp-border); display:flex; align-items:center; justify-content:space-between; padding:0 14px; z-index:20; }
+        .header-left { display:flex; align-items:center; gap:10px; }
+        .menu-btn { width:38px; height:38px; border-radius:12px; background:rgba(120,40,145,.08); border:1px solid rgba(120,40,145,.12); color:var(--sp-purple-dark); font-size:1rem; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+        .header-logo { height:30px; }
+        .header-title { font-size:.85rem; font-weight:800; color:var(--sp-purple-dark); line-height:1.15; }
+        .header-title span { display:block; font-size:.45rem; color:var(--sp-gray); letter-spacing:1px; text-transform:uppercase; }
+        .header-user { width:34px; height:34px; border-radius:50%; background:linear-gradient(135deg,var(--sp-purple),var(--sp-purple-light)); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:.8rem; }
+
+        /* Sidebar */
+        .overlay { position:absolute; inset:0; background:rgba(15,20,30,.5); backdrop-filter:blur(2px); z-index:40; opacity:0; visibility:hidden; transition:.25s; }
+        .overlay.show { opacity:1; visibility:visible; }
+        .sidebar { position:absolute; top:0; left:0; bottom:0; width:270px; max-width:80%; background:#fff; z-index:50; transform:translateX(-100%); transition:transform .3s cubic-bezier(.25,.46,.45,.94); display:flex; flex-direction:column; box-shadow:8px 0 40px -10px rgba(0,0,0,.25); }
+        .sidebar.open { transform:translateX(0); }
+        .sidebar-header { padding:20px 18px 16px; background:linear-gradient(135deg,var(--sp-purple),var(--sp-purple-dark)); color:#fff; }
+        .sidebar-header h3 { font-size:.9rem; font-weight:800; }
+        .sidebar-header p { font-size:.55rem; opacity:.7; letter-spacing:1px; text-transform:uppercase; }
+        .sidebar-nav { flex:1; overflow-y:auto; padding:10px; }
+        .nav-item { display:flex; align-items:center; gap:12px; padding:12px 12px; border-radius:12px; color:var(--sp-text); font-size:.8rem; font-weight:600; cursor:pointer; transition:.18s; margin-bottom:2px; }
+        .nav-item i { width:32px; height:32px; border-radius:9px; background:rgba(120,40,145,.07); color:var(--sp-purple); display:flex; align-items:center; justify-content:center; font-size:.85rem; }
+        .nav-item:hover,.nav-item.active { background:rgba(120,40,145,.1); color:var(--sp-purple-dark); }
+        .nav-item.active i { background:var(--sp-purple); color:#fff; }
+        .nav-item.danger { color:#b33a3a; }
+        .nav-item.danger i { background:rgba(179,58,58,.08); color:#b33a3a; }
+        .sidebar-footer { padding:12px 18px 16px; border-top:1px solid var(--sp-border); font-size:.55rem; color:var(--sp-gray); text-align:center; }
+
+        /* Main */
+        .main-content { flex:1; overflow-y:auto; padding:14px 14px 80px; -webkit-overflow-scrolling:touch; }
+        .page { display:none; animation:pageIn .3s; }
+        .page.active { display:block; }
+        @keyframes pageIn { from{opacity:0;transform:translateY(8px);} to{opacity:1;transform:translateY(0);} }
+        .page-title { font-size:1.15rem; font-weight:800; color:var(--sp-purple-dark); margin-bottom:2px; }
+        .page-sub { font-size:.68rem; color:var(--sp-gray); margin-bottom:14px; }
+        .card { background:var(--sp-card); border-radius:18px; padding:16px; margin-bottom:12px; border:1px solid var(--sp-border); box-shadow:0 8px 20px -12px rgba(120,40,145,.12); }
+        .card-title { font-size:.72rem; font-weight:800; color:var(--sp-purple-dark); text-transform:uppercase; letter-spacing:.5px; margin-bottom:12px; display:flex; align-items:center; gap:6px; }
+        .card-title i { color:var(--sp-orange); }
+        .stat-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+        .stat-box { background:linear-gradient(135deg,rgba(120,40,145,.05),rgba(120,40,145,.02)); border:1px solid rgba(120,40,145,.1); border-radius:14px; padding:12px; }
+        .stat-box.orange { background:linear-gradient(135deg,rgba(228,146,0,.06),rgba(228,146,0,.02)); border-color:rgba(228,146,0,.15); }
+        .stat-box.green { background:linear-gradient(135deg,rgba(46,125,50,.06),rgba(46,125,50,.02)); border-color:rgba(46,125,50,.15); }
+        .stat-label { font-size:.55rem; font-weight:700; color:var(--sp-gray); text-transform:uppercase; letter-spacing:.5px; margin-bottom:4px; }
+        .stat-value { font-size:1.1rem; font-weight:800; color:var(--sp-purple-dark); }
+        .stat-box.orange .stat-value { color:var(--sp-orange-dark); }
+        .stat-box.green .stat-value { color:var(--sp-green); }
+        .stat-sub { font-size:.55rem; color:var(--sp-gray); margin-top:3px; }
+
+        .table-wrap { overflow-x:auto; border-radius:12px; border:1px solid var(--sp-border); }
+        table { width:100%; border-collapse:collapse; min-width:560px; font-size:.72rem; }
+        th { background:#f8f6fc; color:var(--sp-purple-dark); font-weight:800; font-size:.55rem; text-transform:uppercase; letter-spacing:.5px; padding:10px 6px; text-align:left; border-bottom:2px solid #e8e0f0; white-space:nowrap; }
+        td { padding:6px; border-bottom:1px solid #f0edf5; }
+        td input { width:100%; padding:8px; border:1.5px solid #e8e0f0; border-radius:8px; font-size:.72rem; outline:none; }
+        td input:focus { border-color:var(--sp-purple); }
+        .btn-del { background:transparent; border:none; color:var(--sp-red); cursor:pointer; padding:6px; border-radius:6px; font-size:.75rem; }
+        .btn-add { background:linear-gradient(135deg,var(--sp-orange),var(--sp-orange-dark)); border:none; color:#fff; padding:9px 16px; border-radius:50px; font-weight:700; font-size:.68rem; cursor:pointer; display:inline-flex; align-items:center; gap:6px; box-shadow:0 6px 14px -6px rgba(228,146,0,.5); }
+
+        .bank-row { display:flex; align-items:center; justify-content:space-between; padding:11px 0; border-bottom:1px solid var(--sp-border); }
+        .bank-row:last-child { border-bottom:none; }
+        .bank-info { display:flex; align-items:center; gap:10px; }
+        .bank-icon { width:36px; height:36px; border-radius:10px; background:rgba(120,40,145,.08); color:var(--sp-purple); display:flex; align-items:center; justify-content:center; font-size:.85rem; }
+        .bank-name { font-size:.75rem; font-weight:700; }
+        .bank-acc { font-size:.58rem; color:var(--sp-gray); }
+        .att-ring { width:80px; height:80px; border-radius:50%; background:conic-gradient(var(--sp-purple) 0% 92%,#e8e0f0 92% 100%); display:flex; align-items:center; justify-content:center; position:relative; }
+        .att-ring::before { content:''; position:absolute; width:64px; height:64px; border-radius:50%; background:#fff; }
+        .att-ring span { position:relative; z-index:1; font-size:1rem; font-weight:800; color:var(--sp-purple-dark); }
+        .att-row { display:flex; justify-content:space-between; padding:6px 0; font-size:.68rem; font-weight:600; }
+        .att-row .dot { width:7px; height:7px; border-radius:50%; display:inline-block; margin-right:6px; }
+        .status-pill { font-size:.5rem; font-weight:800; padding:3px 8px; border-radius:50px; text-transform:uppercase; letter-spacing:.3px; }
+        .status-pill.approved, .status-pill.present { background:#e6f4ea; color:var(--sp-green); }
+        .status-pill.pending, .status-pill.leave { background:#fff4e0; color:var(--sp-orange-dark); }
+        .status-pill.rejected, .status-pill.absent { background:#fff0f0; color:var(--sp-red); }
+        .leave-item { display:flex; gap:10px; padding:10px 0; border-bottom:1px solid var(--sp-border); align-items:center; }
+        .leave-item:last-child { border-bottom:none; }
+        .leave-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+        .leave-dot.approved { background:var(--sp-green); }
+        .leave-dot.pending { background:var(--sp-orange); }
+        .leave-dot.rejected { background:var(--sp-red); }
+        .leave-info { flex:1; }
+        .leave-type { font-size:.75rem; font-weight:700; }
+        .leave-dates { font-size:.58rem; color:var(--sp-gray); }
+        .form-group { margin-bottom:12px; }
+        .form-group label { font-size:.6rem; font-weight:800; color:var(--sp-purple-dark); text-transform:uppercase; letter-spacing:.4px; margin-bottom:4px; display:block; margin-left:3px; }
+        .form-group input, .form-group select, .form-group textarea { width:100%; padding:10px 12px; border:2px solid var(--sp-border); border-radius:12px; font-size:.8rem; outline:none; font-family:inherit; }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color:var(--sp-purple); }
+        .btn-save { background:linear-gradient(135deg,var(--sp-purple),var(--sp-purple-dark)); color:#fff; border:none; padding:11px; border-radius:50px; font-weight:700; font-size:.8rem; width:100%; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; margin-top:4px; }
+        .btn-save:disabled { opacity:.7; cursor:not-allowed; }
+
+        .bottom-nav { position:absolute; bottom:0; left:0; right:0; height:62px; background:#fff; border-top:1px solid var(--sp-border); display:flex; align-items:center; justify-content:space-around; padding:0 4px 4px; z-index:20; }
+        .bn-item { flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; padding:8px 2px; border-radius:12px; cursor:pointer; color:var(--sp-gray); font-size:.5rem; font-weight:700; }
+        .bn-item i { font-size:1rem; }
+        .bn-item.active { color:var(--sp-purple); }
+        .toast { position:absolute; bottom:80px; left:50%; transform:translateX(-50%) translateY(20px); background:var(--sp-purple-dark); color:#fff; padding:10px 20px; border-radius:50px; font-size:.7rem; font-weight:600; opacity:0; visibility:hidden; transition:.3s; z-index:100; white-space:nowrap; max-width:90%; text-align:center; }
+        .toast.show { opacity:1; visibility:visible; transform:translateX(-50%) translateY(0); }
+        .empty-state { text-align:center; padding:24px 12px; color:var(--sp-gray); font-size:.7rem; }
+        .empty-state i { font-size:2rem; opacity:.3; margin-bottom:8px; display:block; }
+        .loading { text-align:center; padding:20px; color:var(--sp-gray); font-size:.75rem; }
+        .loading i { font-size:1.5rem; margin-bottom:6px; display:block; animation:spin 1s linear infinite; }
+        @keyframes spin { from{transform:rotate(0);} to{transform:rotate(360deg);} }
+    </style>
+</head>
+<body>
+<div class="app-shell" id="appShell">
+
+    <!-- AUTH SCREEN -->
+    <div class="screen auth-screen active" id="authScreen">
+        <img src="https://i.ibb.co/S7MXsKcP/smart-ping-03022020.png" alt="Smart Ping" class="auth-logo">
+        <div class="auth-brand">Smart Ping</div>
+        <div class="auth-sub">EMPLOYEE PANEL</div>
+        <div class="auth-card">
+            <div class="auth-tabs">
+                <button class="auth-tab active" data-tab="login">Login</button>
+                <button class="auth-tab" data-tab="signup">Sign Up</button>
+            </div>
+            <div class="auth-form active" id="loginForm">
+                <div class="input-group">
+                    <label><i class="fas fa-user"></i> Username</label>
+                    <input type="text" id="loginUser" placeholder="username" autocomplete="username">
+                </div>
+                <div class="input-group">
+                    <label><i class="fas fa-lock"></i> Password</label>
+                    <input type="password" id="loginPass" placeholder="••••••••" autocomplete="current-password">
+                </div>
+                <button class="btn-primary" id="loginBtn"><i class="fas fa-right-to-bracket"></i> Sign In</button>
+                <div class="auth-error" id="loginError"></div>
+            </div>
+            <div class="auth-form" id="signupForm">
+                <div class="input-group">
+                    <label><i class="fas fa-user"></i> Username</label>
+                    <input type="text" id="signupUser" placeholder="choose username" autocomplete="username">
+                </div>
+                <div class="input-group">
+                    <label><i class="fas fa-id-card"></i> Full Name</label>
+                    <input type="text" id="signupName" placeholder="your name" autocomplete="name">
+                </div>
+                <div class="input-group">
+                    <label><i class="fas fa-lock"></i> Password</label>
+                    <input type="password" id="signupPass" placeholder="min 4 chars" autocomplete="new-password">
+                </div>
+                <button class="btn-primary" id="signupBtn"><i class="fas fa-user-plus"></i> Create Account</button>
+                <div class="auth-error" id="signupError"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN APP -->
+    <div class="screen" id="appScreen">
+        <div class="app-header">
+            <div class="header-left">
+                <button class="menu-btn" id="menuBtn"><i class="fas fa-bars"></i></button>
+                <img src="https://i.ibb.co/S7MXsKcP/smart-ping-03022020.png" class="header-logo">
+                <div class="header-title">Smart Ping<span>Employee</span></div>
+            </div>
+            <div class="header-user" id="headerUser">?</div>
+        </div>
+
+        <div class="overlay" id="overlay"></div>
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h3 id="sidebarName">Employee</h3>
+                <p>Employee Portal</p>
+            </div>
+            <div class="sidebar-nav">
+                <div class="nav-item active" data-page="home"><i class="fas fa-house"></i> Home</div>
+                <div class="nav-item" data-page="excel"><i class="fas fa-table"></i> Excel Data</div>
+                <div class="nav-item" data-page="salary"><i class="fas fa-money-bill-wave"></i> Salary</div>
+                <div class="nav-item" data-page="attendance"><i class="fas fa-user-check"></i> Attendance</div>
+                <div class="nav-item" data-page="leave"><i class="fas fa-envelope-open-text"></i> Leave Request</div>
+                <div style="height:1px;background:var(--sp-border);margin:6px 12px;"></div>
+                <div class="nav-item danger" id="logoutBtn"><i class="fas fa-right-from-bracket"></i> Logout</div>
+            </div>
+            <div class="sidebar-footer">© 2025 Smart Ping Technology</div>
+        </aside>
+
+        <main class="main-content" id="mainContent">
+            <div class="page active" id="page-home">
+                <div class="page-title">Namaste, <span id="homeUserName">User</span> 👋</div>
+                <div class="page-sub">Aaj ka overview</div>
+                <div class="card">
+                    <div class="card-title"><i class="fas fa-chart-simple"></i> Quick Stats</div>
+                    <div class="stat-grid">
+                        <div class="stat-box"><div class="stat-label">Excel Records</div><div class="stat-value" id="homeRecords">0</div><div class="stat-sub">Saved in D1</div></div>
+                        <div class="stat-box orange"><div class="stat-label">Salary</div><div class="stat-value">₹35,000</div><div class="stat-sub">Monthly</div></div>
+                        <div class="stat-box green"><div class="stat-label">Attendance</div><div class="stat-value" id="homeAtt">0%</div><div class="stat-sub">Since signup</div></div>
+                        <div class="stat-box"><div class="stat-label">Member Since</div><div class="stat-value" id="homeSince" style="font-size:.7rem;">-</div><div class="stat-sub">Signup date</div></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="page" id="page-excel">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                    <div><div class="page-title">Excel Data</div><div class="page-sub">D1 database</div></div>
+                    <button class="btn-add" id="addRowBtn"><i class="fas fa-plus-circle"></i> Add Row</button>
+                </div>
+                <div class="table-wrap"><table><thead><tr><th>Name</th><th>Consumer No.</th><th>Due</th><th>Bill Date</th><th>Status</th><th>·</th></tr></thead><tbody id="excelBody"></tbody></table></div>
+            </div>
+
+            <div class="page" id="page-salary">
+                <div class="page-title">Salary</div>
+                <div class="page-sub">₹35,000 · Auto record every 10th</div>
+                <div class="card" style="background:linear-gradient(135deg,var(--sp-purple),var(--sp-purple-dark));color:#fff;">
+                    <div style="font-size:.6rem;opacity:.75;text-transform:uppercase;letter-spacing:1px;">Monthly Salary</div>
+                    <div style="font-size:2rem;font-weight:800;margin:4px 0;">₹35,000</div>
+                    <div style="font-size:.65rem;opacity:.85;"><i class="fas fa-calendar-check"></i> 10th of every month</div>
+                </div>
+                <div class="card">
+                    <div class="card-title"><i class="fas fa-building-columns"></i> Bank Account</div>
+                    <div class="bank-row">
+                        <div class="bank-info"><div class="bank-icon"><i class="fas fa-building-columns"></i></div>
+                            <div><div class="bank-name" id="bankName">Not set</div><div class="bank-acc" id="bankAcc">Update bank details</div></div>
+                        </div>
+                    </div>
+                    <button class="btn-save" id="editBankBtn" style="margin-top:10px;font-size:.72rem;padding:9px;"><i class="fas fa-pen"></i> Update Bank</button>
+                </div>
+                <div class="card" id="bankEditCard" style="display:none;">
+                    <div class="card-title"><i class="fas fa-pen-to-square"></i> Bank Details</div>
+                    <div class="form-group"><label>Bank Name</label><input type="text" id="bankNameInput" placeholder="State Bank of India"></div>
+                    <div class="form-group"><label>Account Number</label><input type="text" id="bankAccInput" placeholder="XXXX4521"></div>
+                    <div class="form-group"><label>IFSC</label><input type="text" id="bankIfscInput" placeholder="SBIN0001234"></div>
+                    <button class="btn-save" id="saveBankBtn"><i class="fas fa-floppy-disk"></i> Save</button>
+                </div>
+                <div class="card">
+                    <div class="card-title"><i class="fas fa-clock-rotate-left"></i> Salary Records</div>
+                    <div id="salaryList"><div class="loading"><i class="fas fa-spinner"></i>Loading...</div></div>
+                </div>
+            </div>
+
+            <div class="page" id="page-attendance">
+                <div class="page-title">Attendance</div>
+                <div class="page-sub">Since signup</div>
+                <div class="card">
+                    <div style="display:flex;align-items:center;gap:16px;">
+                        <div class="att-ring"><span id="attPercent">0%</span></div>
+                        <div style="flex:1;">
+                            <div class="att-row"><span><span class="dot" style="background:var(--sp-green);"></span> Present</span><strong id="attPresent">0</strong></div>
+                            <div class="att-row"><span><span class="dot" style="background:var(--sp-red);"></span> Absent</span><strong id="attAbsent">0</strong></div>
+                            <div class="att-row"><span><span class="dot" style="background:var(--sp-orange);"></span> Leave</span><strong id="attLeave">0</strong></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-title"><i class="fas fa-list-check"></i> Recent</div>
+                    <div id="attList"><div class="loading"><i class="fas fa-spinner"></i>Loading...</div></div>
+                </div>
+            </div>
+
+            <div class="page" id="page-leave">
+                <div class="page-title">Leave Requests</div>
+                <div class="page-sub">Apply & track</div>
+                <div class="card">
+                    <div class="card-title"><i class="fas fa-paper-plane"></i> New Request</div>
+                    <div class="form-group"><label>Type</label><select id="leaveType"><option>Casual Leave</option><option>Sick Leave</option><option>Earned Leave</option></select></div>
+                    <div class="form-group"><label>From</label><input type="date" id="leaveFrom"></div>
+                    <div class="form-group"><label>To</label><input type="date" id="leaveTo"></div>
+                    <div class="form-group"><label>Reason</label><textarea id="leaveReason" rows="2" placeholder="Reason..."></textarea></div>
+                    <button class="btn-save" id="submitLeaveBtn"><i class="fas fa-paper-plane"></i> Submit</button>
+                </div>
+                <div class="card">
+                    <div class="card-title"><i class="fas fa-list"></i> My Requests</div>
+                    <div id="leaveList"><div class="loading"><i class="fas fa-spinner"></i>Loading...</div></div>
+                </div>
+            </div>
+        </main>
+
+        <nav class="bottom-nav">
+            <div class="bn-item active" data-page="home"><i class="fas fa-house"></i><span>Home</span></div>
+            <div class="bn-item" data-page="excel"><i class="fas fa-table"></i><span>Excel</span></div>
+            <div class="bn-item" data-page="salary"><i class="fas fa-money-bill-wave"></i><span>Salary</span></div>
+            <div class="bn-item" data-page="leave"><i class="fas fa-envelope-open-text"></i><span>Leave</span></div>
+        </nav>
+    </div>
+
+    <div class="toast" id="toast">Saved!</div>
+</div>
+
+<script>
+(function() {
+    // ==================================================
+    // ✅ YOUR WORKER URL
+    // ==================================================
+    const API_BASE = 'https://dry-hill-b83f.sumankkuuyy.workers.dev';
+    const API = API_BASE + '/api';
+
+    let authToken = localStorage.getItem('sp_emp_token');
+    let currentUser = null;
+
+    async function api(path, options = {}) {
+        const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+        if (authToken) headers['Authorization'] = 'Bearer ' + authToken;
+        try {
+            const res = await fetch(API + path, { ...options, headers });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'Request failed');
+            return data;
+        } catch (e) {
+            if (e.message === 'Failed to fetch') throw new Error('Server unreachable. Check connection.');
+            throw e;
+        }
+    }
+    function showToast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2200); }
+    function $(id) { return document.getElementById(id); }
+    function escapeHtml(s) { return (s || '').toString().replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+    function fmtDate(d) { if (!d) return '-'; try { return new Date(d).toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' }); } catch(e) { return d; } }
+
+    // AUTH TABS
+    function switchTab(tab) {
+        document.querySelectorAll('.auth-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+        $('loginForm').classList.toggle('active', tab === 'login');
+        $('signupForm').classList.toggle('active', tab === 'signup');
+    }
+    document.querySelectorAll('.auth-tab').forEach(t => t.addEventListener('click', () => switchTab(t.dataset.tab)));
+
+    // LOGIN
+    $('loginBtn').addEventListener('click', async () => {
+        const u = $('loginUser').value.trim(), p = $('loginPass').value;
+        $('loginError').style.display = 'none';
+        if (!u || !p) { $('loginError').textContent = 'Fill both fields'; $('loginError').style.display = 'block'; return; }
+        $('loginBtn').disabled = true;
+        $('loginBtn').innerHTML = '<i class="fas fa-spinner fa-spin"></i> Signing in...';
+        try {
+            const res = await api('/login', { method: 'POST', body: JSON.stringify({ username: u, password: p, panel: 'employee' }) });
+            if (res.user.role === 'admin') throw new Error('Admin ho — admin panel use karo');
+            authToken = res.token;
+            localStorage.setItem('sp_emp_token', authToken);
+            currentUser = res.user;
+            showApp();
+        } catch (e) {
+            $('loginError').textContent = e.message; $('loginError').style.display = 'block';
+        } finally {
+            $('loginBtn').disabled = false;
+            $('loginBtn').innerHTML = '<i class="fas fa-right-to-bracket"></i> Sign In';
+        }
+    });
+    $('loginPass').addEventListener('keypress', e => { if (e.key === 'Enter') $('loginBtn').click(); });
+
+    // SIGNUP
+    $('signupBtn').addEventListener('click', async () => {
+        const u = $('signupUser').value.trim(), n = $('signupName').value.trim(), p = $('signupPass').value;
+        $('signupError').style.display = 'none';
+        if (!u || !p || p.length < 4) { $('signupError').textContent = 'Username + password (min 4) required'; $('signupError').style.display = 'block'; return; }
+        $('signupBtn').disabled = true;
+        $('signupBtn').innerHTML = '<i class="fas fa-spinner fa-spin"></i> Creating...';
+        try {
+            await api('/signup', { method: 'POST', body: JSON.stringify({ username: u, password: p, full_name: n || u }) });
+            const loginRes = await api('/login', { method: 'POST', body: JSON.stringify({ username: u, password: p, panel: 'employee' }) });
+            authToken = loginRes.token;
+            localStorage.setItem('sp_emp_token', authToken);
+            currentUser = loginRes.user;
+            showApp();
+        } catch (e) {
+            $('signupError').textContent = e.message; $('signupError').style.display = 'block';
+        } finally {
+            $('signupBtn').disabled = false;
+            $('signupBtn').innerHTML = '<i class="fas fa-user-plus"></i> Create Account';
+        }
+    });
+
+    function showApp() {
+        $('authScreen').classList.remove('active');
+        $('appScreen').classList.add('active');
+        $('headerUser').textContent = (currentUser.full_name || currentUser.username).charAt(0).toUpperCase();
+        $('sidebarName').textContent = currentUser.full_name || currentUser.username;
+        switchPage('home');
+        loadHome();
+        loadExcel();
+        loadSalary();
+        loadLeave();
+    }
+
+    function logout() {
+        api('/logout', { method: 'POST' }).catch(() => {});
+        authToken = null; currentUser = null;
+        localStorage.removeItem('sp_emp_token');
+        $('appScreen').classList.remove('active');
+        $('authScreen').classList.add('active');
+        $('loginPass').value = '';
+    }
+    $('logoutBtn').addEventListener('click', () => { if (confirm('Logout?')) logout(); });
+
+    // NAV
+    $('menuBtn').addEventListener('click', () => { $('sidebar').classList.add('open'); $('overlay').classList.add('show'); });
+    $('overlay').addEventListener('click', () => { $('sidebar').classList.remove('open'); $('overlay').classList.remove('show'); });
+
+    function switchPage(pageId) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        const target = $('page-' + pageId);
+        if (target) target.classList.add('active');
+        document.querySelectorAll('.nav-item[data-page]').forEach(n => n.classList.toggle('active', n.dataset.page === pageId));
+        document.querySelectorAll('.bn-item[data-page]').forEach(n => n.classList.toggle('active', n.dataset.page === pageId));
+        $('sidebar').classList.remove('open'); $('overlay').classList.remove('show');
+        $('mainContent').scrollTop = 0;
+        if (pageId === 'excel') loadExcel();
+        if (pageId === 'salary') loadSalary();
+        if (pageId === 'attendance') loadAttendance();
+        if (pageId === 'leave') loadLeave();
+        if (pageId === 'home') loadHome();
+    }
+    document.querySelectorAll('.nav-item[data-page]').forEach(n => n.addEventListener('click', () => switchPage(n.dataset.page)));
+    document.querySelectorAll('.bn-item[data-page]').forEach(n => n.addEventListener('click', () => switchPage(n.dataset.page)));
+
+    // HOME
+    async function loadHome() {
+        try {
+            const res = await api('/profile');
+            currentUser = { ...currentUser, ...res.user };
+            $('homeUserName').textContent = res.user.full_name || res.user.username;
+            $('homeSince').textContent = res.user.created_at ? new Date(res.user.created_at).toLocaleDateString('en-IN', { month:'short', year:'numeric' }) : '-';
+            if (res.attendance) {
+                $('homeAtt').textContent = res.attendance.percentage + '%';
+                $('attPercent').textContent = res.attendance.percentage + '%';
+                $('attPresent').textContent = res.attendance.present;
+                $('attAbsent').textContent = res.attendance.absent;
+                $('attLeave').textContent = res.attendance.leave;
+            }
+            if (res.user.bank_name) {
+                $('bankName').textContent = res.user.bank_name;
+                $('bankAcc').textContent = 'A/C •••• ' + (res.user.bank_account || '').slice(-4) + ' · ' + (res.user.bank_ifsc || '');
+                $('bankNameInput').value = res.user.bank_name || '';
+                $('bankAccInput').value = res.user.bank_account || '';
+                $('bankIfscInput').value = res.user.bank_ifsc || '';
+            }
+            const excelRes = await api('/excel');
+            if (excelRes.data) $('homeRecords').textContent = excelRes.data.length;
+        } catch (e) { console.warn(e); }
+    }
+
+    // EXCEL
+    async function loadExcel() {
+        const tbody = $('excelBody');
+        if (!tbody) return;
+        tbody.innerHTML = '<tr><td colspan="6"><div class="loading"><i class="fas fa-spinner"></i>Loading...</div></td></tr>';
+        try {
+            const res = await api('/excel');
+            tbody.innerHTML = '';
+            (res.data || []).forEach(row => {
+                const tr = document.createElement('tr');
+                ['name','consumer_no','due','bill_date','status'].forEach(f => {
+                    const td = document.createElement('td');
+                    const inp = document.createElement('input');
+                    inp.value = row[f] || ''; inp.placeholder = f;
+                    inp.addEventListener('change', () => updateExcel(row.id, f, inp.value));
+                    td.appendChild(inp); tr.appendChild(td);
+                });
+                const tdDel = document.createElement('td');
+                const btn = document.createElement('button');
+                btn.className = 'btn-del'; btn.innerHTML = '<i class="fas fa-trash-alt"></i>';
+                btn.onclick = () => deleteExcel(row.id);
+                tdDel.appendChild(btn); tr.appendChild(tdDel);
+                tbody.appendChild(tr);
+            });
+            if (!res.data || res.data.length === 0) tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state"><i class="fas fa-inbox"></i>No records yet. Add a row.</div></td></tr>';
+        } catch (e) {
+            tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state"><i class="fas fa-exclamation-triangle"></i>' + escapeHtml(e.message) + '</div></td></tr>';
+        }
+    }
+    async function updateExcel(id, field, value) {
+        try { await api('/excel', { method: 'PUT', body: JSON.stringify({ id, [field]: value }) }); showToast('Saved'); }
+        catch (e) { showToast(e.message); }
+    }
+    async function deleteExcel(id) {
+        if (!confirm('Delete this row?')) return;
+        try { await api('/excel', { method: 'DELETE', body: JSON.stringify({ id }) }); loadExcel(); showToast('Deleted'); }
+        catch (e) { showToast(e.message); }
+    }
+    $('addRowBtn').addEventListener('click', async () => {
+        try {
+            await api('/excel', { method: 'POST', body: JSON.stringify({ name:'', consumer_no:'', due:'', bill_date:'', status:'' }) });
+            loadExcel(); showToast('Row added');
+        } catch (e) { showToast(e.message); }
+    });
+
+    // SALARY
+    async function loadSalary() {
+        const list = $('salaryList');
+        if (!list) return;
+        list.innerHTML = '<div class="loading"><i class="fas fa-spinner"></i>Loading...</div>';
+        try {
+            const res = await api('/salary');
+            list.innerHTML = '';
+            (res.salaries || []).forEach(s => {
+                const div = document.createElement('div');
+                div.className = 'bank-row';
+                div.innerHTML = `<div class="bank-info"><div class="bank-icon"><i class="fas fa-check"></i></div>
+                    <div><div class="bank-name">${escapeHtml(s.month)}</div><div class="bank-acc">${escapeHtml(s.status)} · ₹${s.amount}</div></div></div>
+                    <span style="font-weight:800;font-size:.75rem;color:${s.status==='credited'?'var(--sp-green)':'var(--sp-orange)'};">₹${s.amount}</span>`;
+                list.appendChild(div);
+            });
+            if (!res.salaries || res.salaries.length === 0) list.innerHTML = '<div class="empty-state"><i class="fas fa-inbox"></i>No records. Auto-created on 10th.</div>';
+        } catch (e) {
+            list.innerHTML = '<div class="empty-state"><i class="fas fa-exclamation-triangle"></i>' + escapeHtml(e.message) + '</div>';
+        }
+    }
+    $('editBankBtn').addEventListener('click', () => { const c = $('bankEditCard'); c.style.display = c.style.display === 'none' ? 'block' : 'none'; });
+    $('saveBankBtn').addEventListener('click', async () => {
+        try {
+            await api('/bank', { method: 'PUT', body: JSON.stringify({
+                bank_name: $('bankNameInput').value, bank_account: $('bankAccInput').value, bank_ifsc: $('bankIfscInput').value
+            })});
+            showToast('Bank saved'); loadHome(); $('bankEditCard').style.display = 'none';
+        } catch (e) { showToast(e.message); }
+    });
+
+    // ATTENDANCE
+    async function loadAttendance() {
+        const list = $('attList');
+        if (!list) return;
+        list.innerHTML = '<div class="loading"><i class="fas fa-spinner"></i>Loading...</div>';
+        try {
+            const res = await api('/attendance');
+            list.innerHTML = '';
+            (res.attendance || []).slice(0, 15).forEach(a => {
+                const div = document.createElement('div');
+                div.className = 'bank-row';
+                div.innerHTML = `<div class="bank-info"><div class="bank-icon" style="background:${a.status==='present'?'#e6f4ea':a.status==='absent'?'#fff0f0':'#fff4e0'};color:${a.status==='present'?'var(--sp-green)':a.status==='absent'?'var(--sp-red)':'var(--sp-orange-dark)'};"><i class="fas fa-${a.status==='present'?'check':a.status==='absent'?'times':'plane'}"></i></div>
+                    <div><div class="bank-name">${fmtDate(a.date)}</div></div></div>
+                    <span class="status-pill ${a.status}">${a.status}</span>`;
+                list.appendChild(div);
+            });
+            if (!res.attendance || res.attendance.length === 0) list.innerHTML = '<div class="empty-state"><i class="fas fa-inbox"></i>No attendance records.</div>';
+        } catch (e) {
+            list.innerHTML = '<div class="empty-state"><i class="fas fa-exclamation-triangle"></i>' + escapeHtml(e.message) + '</div>';
+        }
+    }
+
+    // LEAVE
+    async function loadLeave() {
+        const list = $('leaveList');
+        if (!list) return;
+        list.innerHTML = '<div class="loading"><i class="fas fa-spinner"></i>Loading...</div>';
+        try {
+            const res = await api('/leave');
+            list.innerHTML = '';
+            (res.leaves || []).forEach(l => {
+                const div = document.createElement('div');
+                div.className = 'leave-item';
+                div.innerHTML = `<div class="leave-dot ${l.status}"></div>
+                    <div class="leave-info"><div class="leave-type">${escapeHtml(l.type)}</div>
+                    <div class="leave-dates">${fmtDate(l.from_date)} – ${fmtDate(l.to_date)}</div></div>
+                    <span class="status-pill ${l.status}">${l.status}</span>`;
+                list.appendChild(div);
+            });
+            if (!res.leaves || res.leaves.length === 0) list.innerHTML = '<div class="empty-state"><i class="fas fa-inbox"></i>No requests yet.</div>';
+        } catch (e) {
+            list.innerHTML = '<div class="empty-state"><i class="fas fa-exclamation-triangle"></i>' + escapeHtml(e.message) + '</div>';
+        }
+    }
+    $('submitLeaveBtn').addEventListener('click', async () => {
+        const type = $('leaveType').value, from = $('leaveFrom').value, to = $('leaveTo').value, reason = $('leaveReason').value;
+        if (!from || !to) { showToast('Select dates'); return; }
+        $('submitLeaveBtn').disabled = true;
+        try {
+            await api('/leave', { method: 'POST', body: JSON.stringify({ type, from_date: from, to_date: to, reason }) });
+            $('leaveFrom').value = ''; $('leaveTo').value = ''; $('leaveReason').value = '';
+            loadLeave(); showToast('Request submitted');
+        } catch (e) { showToast(e.message); }
+        finally { $('submitLeaveBtn').disabled = false; }
+    });
+
+    // SERVICE WORKER (PWA)
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+
+    // AUTO LOGIN
+    (async function init() {
+        if (!authToken) return;
+        try {
+            const res = await api('/profile');
+            if (res && res.user && res.user.role !== 'admin') {
+                currentUser = res.user;
+                showApp();
+            } else {
+                localStorage.removeItem('sp_emp_token'); authToken = null;
+            }
+        } catch (e) {
+            localStorage.removeItem('sp_emp_token'); authToken = null;
+        }
+    })();
+})();
+</script>
+</body>
+</html>
